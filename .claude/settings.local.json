@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cp \"c:/xampp/htdocs/original_posterco.tv_/posterco.tv/assets/img/intro-animation.json\" \"c:/xampp/htdocs/original_posterco.tv_/final_portfolio_website/assets/img/intro-animation.json\")"
+    ],
+    "additionalDirectories": [
+      "c:\\xampp\\htdocs\\original_posterco.tv_\\final_portfolio_website\\assets\\img"
+    ]
+  }
+}

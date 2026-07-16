@@ -65,7 +65,49 @@
         opacity: 1 !important;
       }
       /* Smooth fade-out for the intro overlay after animation ends */
-      .intro-ended .bloc-intro { transition: opacity .8s ease; }
+      .intro-ended .bloc-intro {
+        transition: opacity 0.8s ease;
+      }
+      /* Make the animation wrapper cover full screen on mobile so nothing peeks through */
+      @media (max-width: 767px) {
+        .intro-anim-wrapper {
+          left: 0 !important;
+          top: 0 !important;
+          width: 100% !important;
+          height: 100% !important;
+          transform: none !important;
+        }
+        /* Use SVG preserveAspectRatio="slice" to fill the screen without pixelation */
+        .intro-anim {
+          width: 100% !important;
+          height: 100% !important;
+          background: #0000;
+          transform: none;
+        }
+        .intro-anim.is-visible {
+          transform: none;
+        }
+      }
+      /* --- INTRO SCALE CONTROL ---
+         Adjust the number below to zoom in/out.
+         >1 = bigger (zoomed in),  <1 = smaller (see more edges)
+         Set it here, save, and refresh. */
+      :root {
+        --intro-scale: 1;
+      }
+      /* Dark background so gaps are invisible during the animation */
+      .bloc-intro {
+        background: #0000 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+      }
+      /* After animation ends, clear background for the curtain reveal */
+      .bloc-intro.lottie-ended {
+        background: transparent !important;
+      }
     </style>
 
     <link rel="canonical" href="index.html" />
@@ -196,6 +238,9 @@
                     <div
                       class="intro-anim"
                       data-animation="assets/img/intro-animation.json"
+                      data-scale="1.0"
+                      data-scale-mobile="1.4"
+                      data-speed="1.1"
                     ></div>
                   </div>
                 </div>
@@ -495,7 +540,53 @@
       // Intro animation toggle — enabled by default.
       // To disable: localStorage.setItem('poster_intro', 'disabled')
       // Or add ?intro=0 to the URL for one-time use
-      (function(){var p=new URLSearchParams(location.search);window.__posterIntroEnabled=p.has('intro')?p.get('intro')==='1':localStorage.getItem('poster_intro')!=='disabled';})();
+      (function () {
+        var p = new URLSearchParams(location.search);
+        window.__posterIntroEnabled = p.has('intro')
+          ? p.get('intro') === '1'
+          : localStorage.getItem('poster_intro') !== 'disabled';
+
+        // Read scale: data-scale element -> data-scale-mobile (mobile) -> localStorage -> URL -> CSS var -> 1
+        var el = document.querySelector('.intro-anim');
+        var elScale = el ? parseFloat(el.getAttribute('data-scale')) : null;
+        var mobScale =
+          el && window.innerWidth <= 767
+            ? parseFloat(el.getAttribute('data-scale-mobile'))
+            : null;
+        var lsScale = parseFloat(localStorage.getItem('poster_intro_scale'));
+        var urlScale = p.has('scale') ? parseFloat(p.get('scale')) : null;
+        var cssScale = parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            '--intro-scale'
+          )
+        );
+        var scale = mobScale || elScale || lsScale || urlScale || cssScale || 1;
+        if (scale > 0 && scale !== 1) window.__posterIntroScale = scale;
+
+        // Read speed: data-speed attribute -> 1 (normal speed)
+        var speed = el ? parseFloat(el.getAttribute('data-speed')) : null;
+        if (speed > 0) window.__posterIntroSpeed = speed;
+      })();
+    </script>
+    <script>
+      // Apply preserveAspectRatio="slice" + scale to the Lottie SVG once it renders
+      (function () {
+        var el = document.querySelector('.intro-anim');
+        if (!el) return;
+        var scale = window.__posterIntroScale || 1;
+        var obs = new MutationObserver(function () {
+          var svg = el.querySelector('svg');
+          if (!svg) return;
+          if (svg.getAttribute('preserveAspectRatio') !== 'xMidYMid slice') {
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+          }
+          if (scale !== 1) {
+            el.style.transform = 'scale(' + scale + ')';
+          }
+          obs.disconnect();
+        });
+        obs.observe(el, { childList: true, subtree: true });
+      })();
     </script>
     <script src="assets/dist/build.min.js"></script>
   </body>
